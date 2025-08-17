@@ -1,5 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+# google client secret
+client_secret_443170351897-2qk9ktbabncmkdv48n3s6jtdgu24iemr.apps.googleusercontent.com.json
+
 # dependencies
 /node_modules
 /.pnp
