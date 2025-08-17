@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Google OAuth Test App</title>
+    <script>
+    //   Function to capture URL parameters and handle the OAuth redirect
+    // If you're using React, you can have this run on page load effect
+      function handleOAuthCallback() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get("code");
+        const state = urlParams.get("state");
+        const error = urlParams.get("error");
+
+        if (code && state) {
+          // Check the CSRF token
+          const storedState = localStorage.getItem("oauth_state");
+          if (state === storedState) {
+            // Send the code to the server for token exchange
+            // For security reason you should have some logic on the backend to ensure requests only come from your apps. Such as using CORS for web apps.
+            fetch("/auth/google/login", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ code }),
+            })
+              .then((response) => response.json())
+              .then((data) => {
+                console.log("Success:", data);
+                // Store the token for future use
+                localStorage.setItem("auth_token", data.token);
+                // Redirect to welcome page
+                window.location.href = "/welcome";
+              })
+              .catch((error) => {
+                console.error("Error:", error);
+                alert("Authentication failed. Please try again.");
+              });
+          } else if (error) {
+            console.error("Authentication failed", error);
+          } else {
+            console.error("State mismatch");
+          }
+        }
+      }
+
+      // Call the function when the page loads
+      handleOAuthCallback();
+    </script>
+  </head>
+  <body>
+    <h1>Google OAuth Test App</h1>
+    <button id="google-signin-button">Sign in with Google</button>
+
+    <script>
+      const GOOGLE_OAUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+      const GOOGLE_CLIENT_ID = "443170351897-2qk9ktbabncmkdv48n3s6jtdgu24iemr.apps.googleusercontent.com";
+      const GOOGLE_CALLBACK_URL = "http://localhost:3000/index.html";
+      const GOOGLE_OAUTH_SCOPES = [
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
+      ];
+
+      // Function to generate the OAuth URL and redirect the user
+      function initiateGoogleOAuth() {
+        const state = crypto.randomUUID(); // Generate a CSRF token
+        localStorage.setItem("oauth_state", state);
+
+        const params = new URLSearchParams({
+          client_id: GOOGLE_CLIENT_ID,
+          redirect_uri: GOOGLE_CALLBACK_URL,
+          access_type: "offline",
+          response_type: "code",
+          state: state,
+          scope: GOOGLE_OAUTH_SCOPES.join(" "),
+        });
+
+        const GOOGLE_OAUTH_CONSENT_SCREEN_URL = `${GOOGLE_OAUTH_URL}?${params.toString()}`;
+        window.location.href = GOOGLE_OAUTH_CONSENT_SCREEN_URL;
+      }
+
+      // Attach the function to the button click event
+      document
+        .getElementById("google-signin-button")
+        .addEventListener("click", initiateGoogleOAuth);
+    </script>
+  </body>
+</html>
